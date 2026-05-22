@@ -1,0 +1,34 @@
+# Python Compiled Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python Virtual Environments
+.venv/
+venv/
+ENV/
+
+# Node.js
+dashboard/node_modules/
+dashboard/.next/
+dashboard/out/
+
+# Local Telemetry Logs
+dashboard/rssi_log.csv
+tools/rssi_log.csv
+
+# Arduino Build
+.build/
+build/
+*.hex
+*.elf
+*.bin
+
+# OS Files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE
+.vscode/
+.idea/

@@ -1,0 +1,46 @@
+graph TD
+    subgraph Physical Space
+        A[Smart Phone Hotspot<br/>'Airtel_Barathy_5G'] -.->|2.4 GHz RF Signal<br/>Attenuation / Noise| B(ESP8266 Antenna)
+    end
+
+    subgraph Embedded Hardware
+        B --> C[Wi-Fi Radio Transceiver]
+        C --> D[Microcontroller Core<br/>ESP8266 / NodeMCU]
+        
+        subgraph Firmware Logic [rssi_scanner.ino]
+            D --> E{Operating Mode}
+            E -->|Mode A| F[Passive Scan<br/>WiFi.scanNetworks]
+            E -->|Mode B| G[Active Poll<br/>WiFi.RSSI]
+            F --> H[Filter SSID / Extract RSSI]
+            G --> H
+            H --> I[Frame Serial Telemetry<br/>RSSI: -xx]
+            H --> J[Toggle Onboard LED<br/>Blinking Feedback]
+        end
+    end
+
+    subgraph USB Connection
+        I -->|115200 Baud UART| K[CP2102 / CH340 Bridge]
+        K -->|Virtual COM Port| L[USB Cable]
+    end
+
+    subgraph Host Laptop / PC [dashboard/live_graph.py]
+        L --> M[pyserial Port Receiver]
+        
+        subgraph Software Threads
+            M --> N[Telemetry Client Thread]
+            N -->|Parse Telemetry| O[Data Ingestion Queue]
+            N -->|Write Records| P[(rssi_log.csv)]
+            
+            O --> Q[Matplotlib UI Main Thread]
+            Q --> R[Sleek Dark Plot Canvas]
+            Q --> S[Dynamic Signal Classification<br/>Excellent / Good / Fair / Poor]
+        end
+    end
+
+    style Physical Space fill:#0F172A,stroke:#334155,stroke-width:2px,color:#F8FAFC
+    style Embedded Hardware fill:#1E293B,stroke:#475569,stroke-width:2px,color:#F8FAFC
+    style Host Laptop / PC fill:#0F172A,stroke:#334155,stroke-width:2px,color:#F8FAFC
+    style USB Connection fill:#0284C7,stroke:#0EA5E9,stroke-width:2px,color:#F8FAFC
+    
+    classDef highlight fill:#10B981,stroke:#34D399,stroke-width:2px,color:#0F172A;
+    class R,S,G highlight;
