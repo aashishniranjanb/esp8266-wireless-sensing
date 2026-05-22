@@ -36,6 +36,11 @@ export default function DashboardPage() {
         </p>
       </header>
 
+      {/* Hero: Full-width 3D Room Visualizer */}
+      <div className="mb-3">
+        <RFVisualizer rssi={ws.smoothedRSSI} />
+      </div>
+
       {/* Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         {/* Left: Signal + Presence */}
@@ -44,13 +49,8 @@ export default function DashboardPage() {
           <PresenceIndicator history={ws.history} />
         </div>
 
-        {/* Right 2-col: 3D Visualizer */}
+        {/* Right 2-col: RSSI Graph */}
         <div className="lg:col-span-2">
-          <RFVisualizer rssi={ws.smoothedRSSI} />
-        </div>
-
-        {/* Full: RSSI Graph */}
-        <div className="lg:col-span-3">
           <RSSIGraph history={ws.history} />
         </div>
 
