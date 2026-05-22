@@ -29,8 +29,8 @@
 #include <WebSocketsClient.h>
 
 // ── Configuration ───────────────────────────────────────────────────
-const char* TARGET_SSID   = "Airtel_Barathy_5G";
-const char* WIFI_PASSWORD = "6384@bank";
+const char* TARGET_SSID   = "sample";
+const char* WIFI_PASSWORD = "sample";
 
 // Dashboard server — set to your laptop's local IP on the same network
 // Find it: Windows → ipconfig | Mac/Linux → ifconfig | Linux → ip a
@@ -79,7 +79,9 @@ int getCoreCount() {
 
 // ── Send Handshake (once on WS connect) ─────────────────────────────
 void sendHandshake() {
-  String j = "{\"type\":\"handshake\",\"hardware\":{";
+  String j;
+  j.reserve(256);
+  j = "{\"type\":\"handshake\",\"hardware\":{";
   j += "\"board\":\"" + getBoardName() + "\"";
   j += ",\"chipId\":\"" + getChipId() + "\"";
   j += ",\"cores\":" + String(getCoreCount());
@@ -99,7 +101,9 @@ void sendTelemetry(int32_t rssi) {
   Serial.println(rssi);
 
   if (wsConnected) {
-    String j = "{\"rssi\":";
+    String j;
+    j.reserve(256);
+    j = "{\"rssi\":";
     j += rssi;
     j += ",\"timestamp\":";
     j += millis();
@@ -124,7 +128,9 @@ void sendTelemetry(int32_t rssi) {
 // ── Send Periodic Hardware Report ───────────────────────────────────
 void sendHardwareReport() {
   if (!wsConnected) return;
-  String j = "{\"type\":\"hardware_report\"";
+  String j;
+  j.reserve(256);
+  j = "{\"type\":\"hardware_report\"";
   j += ",\"freeHeap\":";
   j += ESP.getFreeHeap();
   j += ",\"uptime\":";
@@ -167,17 +173,32 @@ void connectToWifi() {
   Serial.print("Connecting to '");
   Serial.print(TARGET_SSID);
   Serial.println("'...");
+  
   WiFi.mode(WIFI_STA);
+  #if defined(ESP8266)
+    WiFi.setAutoConnect(true);
+    WiFi.setAutoReconnect(true);
+  #endif
+  
   WiFi.begin(TARGET_SSID, WIFI_PASSWORD);
-  while (WiFi.status() != WL_CONNECTED) {
+  
+  unsigned long startAttempt = millis();
+  const unsigned long timeoutMs = 15000; // 15-second non-blocking limit
+  
+  while (WiFi.status() != WL_CONNECTED && (millis() - startAttempt < timeoutMs)) {
     digitalWrite(LED_PIN, LED_ON);
     delay(100);
     digitalWrite(LED_PIN, LED_OFF);
     delay(100);
     Serial.print(".");
   }
-  digitalWrite(LED_PIN, LED_OFF);
-  Serial.println("\nConnected! IP: " + WiFi.localIP().toString());
+  
+  if (WiFi.status() == WL_CONNECTED) {
+    digitalWrite(LED_PIN, LED_OFF);
+    Serial.println("\nConnected! IP: " + WiFi.localIP().toString());
+  } else {
+    Serial.println("\nConnection timeout. Will continue retrying in background...");
+  }
 }
 
 // ── Sensing Modes ───────────────────────────────────────────────────
