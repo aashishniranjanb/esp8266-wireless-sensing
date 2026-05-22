@@ -1,38 +1,37 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { detectPresence, type PresenceState } from "@/lib/signalProcessor";
+import { type PresenceState } from "@/lib/signalProcessor";
 
 interface PresenceIndicatorProps {
-  history: number[];
+  presence: PresenceState;
 }
 
 const stateConfig: Record<
   PresenceState,
   { label: string; desc: string; color: string; pulse: boolean }
 > = {
-  idle: {
-    label: "Idle",
+  absent: {
+    label: "Absent",
     desc: "No significant movement",
     color: "#475569",
     pulse: false,
   },
-  nearby: {
-    label: "Nearby",
-    desc: "Device in proximity",
+  still: {
+    label: "Still",
+    desc: "Breathing or minor movement",
     color: "#7c3aed",
     pulse: true,
   },
-  active: {
-    label: "Active",
-    desc: "Movement altering RF field",
+  moving: {
+    label: "Moving",
+    desc: "Gross motor movement detected",
     color: "#a855f7",
     pulse: true,
   },
 };
 
-export default function PresenceIndicator({ history }: PresenceIndicatorProps) {
-  const presence = detectPresence(history);
+export default function PresenceIndicator({ presence }: PresenceIndicatorProps) {
   const cfg = stateConfig[presence];
 
   return (

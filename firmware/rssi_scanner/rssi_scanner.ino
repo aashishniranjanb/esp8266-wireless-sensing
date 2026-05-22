@@ -18,12 +18,53 @@
   #define LED_OFF      HIGH
 #elif defined(ESP32)
   #include <WiFi.h>
+  #include <esp_wifi.h>
   #define BOARD_NAME   ESP.getChipModel()
-  #define LED_PIN      2
+  #if defined(LED_BUILTIN)
+    #define LED_PIN      LED_BUILTIN
+  #else
+    #define LED_PIN      2
+  #endif
   #define LED_ON       HIGH
   #define LED_OFF      LOW
 #else
   #error "Unsupported board. This firmware requires ESP8266 or ESP32."
+#endif
+
+// ── CSI (Channel State Information) ─────────────────────────────────
+#if defined(ESP32)
+  bool csiAvailable = false;
+  uint8_t csiAmplitudes[64];
+  int csiVariance = 0;
+  
+  void csi_rx_cb(void *ctx, wifi_csi_info_t *info) {
+    if (!info || !info->buf || info->len == 0) return;
+    
+    int8_t *mac_data = (int8_t *)info->buf;
+    int data_len = info->len;
+    
+    int subcarriers = data_len / 2;
+    if (subcarriers > 64) subcarriers = 64;
+    
+    int sum = 0;
+    int sumSq = 0;
+    
+    for (int i = 0; i < subcarriers; i++) {
+      int8_t real = mac_data[i * 2];
+      int8_t imag = mac_data[i * 2 + 1];
+      int amp = sqrt(real * real + imag * imag);
+      csiAmplitudes[i] = amp;
+      
+      sum += amp;
+      sumSq += amp * amp;
+    }
+    
+    if (subcarriers > 0) {
+      int mean = sum / subcarriers;
+      csiVariance = (sumSq / subcarriers) - (mean * mean);
+      csiAvailable = true;
+    }
+  }
 #endif
 
 #include <WebSocketsClient.h>
@@ -34,7 +75,7 @@ const char* WIFI_PASSWORD = "sample";
 
 // Dashboard server — set to your laptop's local IP on the same network
 // Find it: Windows → ipconfig | Mac/Linux → ifconfig | Linux → ip a
-#define WS_SERVER_IP   "192.168.1.100"
+#define WS_SERVER_IP   "192.168.1.5"
 #define WS_SERVER_PORT 3000
 #define WS_PATH        "/ws?type=sensor"
 
@@ -102,7 +143,7 @@ void sendTelemetry(int32_t rssi) {
 
   if (wsConnected) {
     String j;
-    j.reserve(256);
+    j.reserve(1024);
     j = "{\"rssi\":";
     j += rssi;
     j += ",\"timestamp\":";
@@ -115,6 +156,21 @@ void sendTelemetry(int32_t rssi) {
     j += ESP.getFreeHeap();
     j += ",\"uptime\":";
     j += millis() / 1000;
+
+    #if defined(ESP32)
+      if (csiAvailable) {
+        j += ",\"csiVariance\":";
+        j += csiVariance;
+        j += ",\"csi\":[";
+        for (int i = 0; i < 64; i++) {
+          j += csiAmplitudes[i];
+          if (i < 63) j += ",";
+        }
+        j += "]";
+        csiAvailable = false;
+      }
+    #endif
+
     j += "}";
     webSocket.sendTXT(j);
   }
@@ -178,6 +234,8 @@ void connectToWifi() {
   #if defined(ESP8266)
     WiFi.setAutoConnect(true);
     WiFi.setAutoReconnect(true);
+  #elif defined(ESP32)
+    WiFi.setAutoReconnect(true);
   #endif
   
   WiFi.begin(TARGET_SSID, WIFI_PASSWORD);
@@ -196,6 +254,22 @@ void connectToWifi() {
   if (WiFi.status() == WL_CONNECTED) {
     digitalWrite(LED_PIN, LED_OFF);
     Serial.println("\nConnected! IP: " + WiFi.localIP().toString());
+    
+    #if defined(ESP32)
+      wifi_csi_config_t csi_config = {
+          .lltf_en           = true,
+          .htltf_en          = true,
+          .stbc_htltf2_en    = true,
+          .ltf_merge_en      = true,
+          .channel_filter_en = true,
+          .manu_scale        = false,
+          .shift             = false,
+      };
+      esp_wifi_set_csi_config(&csi_config);
+      esp_wifi_set_csi_rx_cb(&csi_rx_cb, NULL);
+      esp_wifi_set_csi(true);
+      Serial.println("[CSI] Enabled");
+    #endif
   } else {
     Serial.println("\nConnection timeout. Will continue retrying in background...");
   }
@@ -204,25 +278,41 @@ void connectToWifi() {
 // ── Sensing Modes ───────────────────────────────────────────────────
 void runConnectedTelemetry() {
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.println("WiFi lost — reconnecting...");
-    connectToWifi();
+    static unsigned long lastWarnTime = 0;
+    if (millis() - lastWarnTime > 5000) {
+      Serial.println("[WiFi] Lost connection! Reconnecting in background...");
+      lastWarnTime = millis();
+    }
+    // Slow blink LED to indicate disconnected/reconnecting state
+    digitalWrite(LED_PIN, (millis() / 500) % 2 == 0 ? LED_ON : LED_OFF);
     return;
   }
   sendTelemetry(WiFi.RSSI());
 }
 
 void runScanningTelemetry() {
+  if (WiFi.status() != WL_CONNECTED) {
+    static unsigned long lastWarnTime = 0;
+    if (millis() - lastWarnTime > 5000) {
+      Serial.println("[WiFi] Lost connection! Reconnecting in background...");
+      lastWarnTime = millis();
+    }
+    digitalWrite(LED_PIN, (millis() / 500) % 2 == 0 ? LED_ON : LED_OFF);
+  }
+
   digitalWrite(LED_PIN, LED_ON);
   int n = WiFi.scanNetworks(false, false);
   digitalWrite(LED_PIN, LED_OFF);
   int32_t targetRssi = -100;
-  for (int i = 0; i < n; ++i) {
-    if (WiFi.SSID(i) == String(TARGET_SSID)) {
-      targetRssi = WiFi.RSSI(i);
-      break;
+  if (n >= 0) {
+    for (int i = 0; i < n; ++i) {
+      if (WiFi.SSID(i) == String(TARGET_SSID)) {
+        targetRssi = WiFi.RSSI(i);
+        break;
+      }
     }
+    WiFi.scanDelete();
   }
-  WiFi.scanDelete();
   sendTelemetry(targetRssi);
 }
 

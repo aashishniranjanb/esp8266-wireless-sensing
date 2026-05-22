@@ -45,6 +45,9 @@ app.prepare().then(() => {
         try {
           const data = JSON.parse(raw.toString());
           packetCount++;
+          if (packetCount % 10 === 1) {
+            console.log(`[WS] Received packet #${packetCount} (RSSI: ${data.rssi || 'N/A'}, freeHeap: ${data.freeHeap || 'N/A'})`);
+          }
           lastSensorData = {
             ...data,
             serverTimestamp: Date.now(),
