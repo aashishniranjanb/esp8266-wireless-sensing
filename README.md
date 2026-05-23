@@ -4,6 +4,9 @@ This repository transforms a standard ESP8266/ESP32 into a **Privacy-First Spati
 
 The project includes a **C++ Firmware Node** and a stunning, high-performance **Next.js 3D Digital Twin Dashboard** built with Three.js.
 
+![Digital Twin Dashboard Preview](diagrams/dashboard_preview.webp)
+
+
 ## 🌟 Key Features
 
 *   **Privacy-First Edge AI**: Detects humans through walls entirely via Wi-Fi signal variance. No visual data is ever captured.
@@ -33,6 +36,14 @@ The project includes a **C++ Firmware Node** and a stunning, high-performance **
 *   **3D Engine**: Three.js (`@react-three/fiber` compatible logic)
 *   **Styling**: Tailwind CSS & Framer Motion
 *   **Signal Math**: Custom Exponential Moving Average (EMA) and frequency-domain analysis.
+
+---
+
+## 📐 System Architecture Diagram
+
+The system architecture diagram below illustrates the real-time data ingestion flow. The physical smart node captures RF disruptions, processes the signals using custom edge-filtering algorithms, frames the serial/WebSocket telemetry, and streams it to the Next.js 3D Digital Twin Dashboard:
+
+![System Architecture](diagrams/system_architecture.png)
 
 ---
 
@@ -74,6 +85,20 @@ The dashboard is a modern Next.js application located in the `dashboard/` direct
 *   **Digital Twin Control**: Click and drag inside the 3D room to rotate the camera. Right-click to pan. Scroll to zoom.
 *   **Fullscreen Mode**: Click the expand icon in the bottom right of the 3D visualizer to enter fullscreen command-center mode.
 *   **Demo Modes**: At the top of the dashboard, you will find buttons for **Demo: 1 Person** and **Demo: 2 People**. Clicking these will inject simulated math into the engine, allowing you to see the visualizer react to moving and breathing targets.
+
+## 🖼️ Dashboard & Live Interface Showcase
+
+Here is a visual tour of the interactive cyber-physical command center dashboard and hardware node details:
+
+| 1. High-Performance 3D Digital Twin | 2. Simulated Target Mapping |
+|:---:|:---:|
+| ![Refined 3D Aesthetic](diagrams/dashboard_refined_aesthetic.png) | ![Multi-Person Simulation](diagrams/dashboard_demo_mode.png) |
+| *Stunning cyber-physical HUD with interactive Three.js camera.* | *Demo mode showing multi-person tracking and confidence mapping.* |
+
+| 3. Hardware Connectivity Node | 4. Real-time Telemetry Verification |
+|:---:|:---:|
+| ![Hardware Node Integration](diagrams/dashboard_hardware_interface.png) | ![Signal Stability Engine](diagrams/dashboard_verified.png) |
+| *Hardware connection status pane displaying real-time node polling.* | *Real-time telemetry and custom mathematical engine outputs.* |
 
 ## 🤝 Contributing
 Contributions are welcome. If you are adding multi-node triangulation or integrating ESP32 S3 raw CSI data, please ensure that your PR includes both the firmware expansion and the required TS data structures for the `signalProcessor`.
